@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PlainTable</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="panel">
+      <header class="header">
+        <div class="brand">
+          <img class="brand-icon" src="../icons/icon-32.png" width="24" height="24" alt="" />
+          <div class="brand-text">
+            <span class="brand-name">PlainTable</span>
+            <span class="brand-sub">activeTab only</span>
+          </div>
+        </div>
+        <span class="trust-badge" title="Only reads the active tab when clicked. Zero network requests.">
+          100% Local
+        </span>
+      </header>
+
+      <!-- State: Scanning / Restricted / Empty -->
+      <section id="state-banner" class="status-card" aria-live="polite">
+        <p id="status-title" class="status-title">Scanning current page…</p>
+        <p id="status-meta" class="status-meta">Detecting tables and repeating lists locally.</p>
+        <div id="empty-actions" class="empty-actions" hidden>
+          <button id="empty-rescan-btn" class="btn btn-secondary btn-compact" type="button">
+            Rescan page
+          </button>
+        </div>
+      </section>
+
+      <!-- State: Ready -->
+      <section id="ready-view" class="ready-view" hidden>
+        <div class="region-card">
+          <div class="region-controls">
+            <button
+              id="prev-btn"
+              class="nav-btn"
+              type="button"
+              aria-label="Previous detected region"
+              disabled
+            >
+              Prev
+            </button>
+            <div class="region-summary">
+              <div class="region-top-row">
+                <span id="region-counter" class="region-counter">0 / 0</span>
+                <span id="region-type" class="type-pill">Table</span>
+                <span id="region-dims" class="region-dims">0 rows × 0 cols</span>
+              </div>
+              <p id="region-label" class="region-label">—</p>
+            </div>
+            <button
+              id="next-btn"
+              class="nav-btn"
+              type="button"
+              aria-label="Next detected region"
+              disabled
+            >
+              Next
+            </button>
+          </div>
+
+          <div class="preview-wrap" aria-label="Selected region preview">
+            <table id="preview-table" class="preview-table">
+              <tbody id="preview-body"></tbody>
+            </table>
+            <p id="preview-caption" class="preview-caption" hidden></p>
+          </div>
+        </div>
+
+        <section class="actions" aria-label="Export actions">
+          <button id="download-csv-btn" class="btn btn-primary" type="button" disabled>
+            Download CSV
+          </button>
+          <div class="actions-row">
+            <button
+              id="copy-excel-btn"
+              class="btn btn-secondary"
+              type="button"
+              title="Copy for Excel &amp; Google Sheets (preserves merged cells; plain-text paste uses TSV)"
+              disabled
+            >
+              Copy for Excel
+            </button>
+            <button id="copy-md-btn" class="btn btn-secondary" type="button" disabled>
+              Copy Markdown (AI)
+            </button>
+          </div>
+        </section>
+
+        <div class="feedback-bar">
+          <span id="feedback-msg" class="feedback-msg" role="status" aria-live="polite"></span>
+          <div class="utility-actions">
+            <button id="rescan-btn" class="link-btn" type="button">Rescan</button>
+            <span class="dot" aria-hidden="true">·</span>
+            <button id="clear-btn" class="link-btn" type="button">Clear highlight</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>Zero tracking · No network requests</span>
+        <span class="version">v0.1.0</span>
+      </footer>
+    </main>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
