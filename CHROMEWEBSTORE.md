@@ -105,12 +105,14 @@ Check all 3 certifications:
 
 ## 6. URLs & Developer Contact
 
-> Enable GitHub Pages in repository **Settings → Pages → Source: Deploy from a branch → `main` / `/docs`**, then verify both URLs load HTTP 200 before submitting.
+> GitHub Pages is enabled via **Settings → Pages → Source: Deploy from a branch → `main` / `/docs`**.
 
-- **Homepage URL Template**: `https://<username>.github.io/<repo>/`
-  - For this repository after enabling GitHub Pages: `https://luzaiping.github.io/table-clipper-mv3/`
-- **Privacy Policy URL Template**: `https://<username>.github.io/<repo>/privacy.html`
-  - For this repository after enabling GitHub Pages: `https://luzaiping.github.io/table-clipper-mv3/privacy.html`
+- **Official URL**: *(Leave empty / None — optional, only for Google Search Console–verified domains)*
+- **Homepage URL**: `https://luzaiping.github.io/plaintable/`
+  - Template: `https://<username>.github.io/<repo>/`
+- **Support URL**: `https://github.com/luzaiping/plaintable/issues`
+- **Privacy Policy URL** *(entered in **Privacy practices → Privacy policy**)*: `https://luzaiping.github.io/plaintable/privacy.html`
+  - Template: `https://<username>.github.io/<repo>/privacy.html`
 - **Support / Contact Email**: `perrylu083@gmail.com`
 
 ---
