@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PlainTable — Local Table &amp; List Extractor for Chrome</title>
+    <meta
+      name="description"
+      content="Extract HTML tables and repeating lists locally to CSV (UTF-8), TSV for Excel, and Markdown for AI. activeTab only, zero tracking."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Crect x='7' y='7' width='18' height='5' rx='1' fill='%23ccfbf1'/%3E%3Crect x='7' y='14' width='8' height='4.5' rx='1' fill='%23ffffff'/%3E%3Crect x='17' y='14' width='8' height='4.5' rx='1' fill='%23ffffff'/%3E%3Crect x='7' y='20.5' width='8' height='4.5' rx='1' fill='%23ffffff'/%3E%3Crect x='17' y='20.5' width='8' height='4.5' rx='1' fill='%23ffffff'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="./">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="7" fill="#0f766e" />
+            <rect x="7" y="7" width="18" height="5" rx="1" fill="#ccfbf1" />
+            <rect x="7" y="14" width="8" height="4.5" rx="1" fill="#ffffff" />
+            <rect x="17" y="14" width="8" height="4.5" rx="1" fill="#ffffff" />
+            <rect x="7" y="20.5" width="8" height="4.5" rx="1" fill="#ffffff" />
+            <rect x="17" y="20.5" width="8" height="4.5" rx="1" fill="#ffffff" />
+          </svg>
+          <span>PlainTable</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="./" aria-current="page">Overview</a>
+          <a href="./privacy.html">Privacy Policy</a>
+          <a href="mailto:perrylu083@gmail.com">Support</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <div class="badge">
+          <span class="badge-dot" aria-hidden="true"></span>
+          100% Local · activeTab Only
+        </div>
+        <h1>
+          Extract Any Webpage Table or List — <span class="accent">100% Locally</span>
+        </h1>
+        <p class="hero-lead">
+          PlainTable is a lightweight Chrome extension that detects structured HTML tables and
+          repeating lists on the page you are viewing and exports them cleanly to CSV, Excel, or
+          AI-ready Markdown — with zero tracking and zero network requests.
+        </p>
+
+        <div class="cta-row">
+          <!-- Replace href with the approved Chrome Web Store listing URL after publication -->
+          <span class="btn btn-pending" aria-disabled="true">
+            Coming Soon on Chrome Web Store
+          </span>
+          <a class="btn btn-secondary" href="./privacy.html">Read Privacy Policy</a>
+        </div>
+        <p class="hero-note">
+          Manifest V3 · Minimal permissions (<code>activeTab</code> &amp; <code>scripting</code>) ·
+          No login required
+        </p>
+      </section>
+
+      <section class="section" aria-labelledby="capabilities-heading">
+        <h2 id="capabilities-heading" class="section-title">Built for Fast, Clean Extraction</h2>
+        <div class="grid-3">
+          <article class="card">
+            <span class="card-kicker">Smart Detection</span>
+            <h3>Auto-Detect Tables &amp; Repeating Lists</h3>
+            <p>
+              Finds structured HTML tables and repeating card or row lists on the active page.
+              Highlights each region directly on the page and lets you switch candidates with
+              Prev / Next and live row×column previews.
+            </p>
+          </article>
+
+          <article class="card">
+            <span class="card-kicker">3 Ready Formats</span>
+            <h3>CSV (UTF-8 BOM), TSV &amp; Markdown for AI</h3>
+            <p>
+              Download standards-compliant UTF-8 BOM CSV files that open cleanly in Excel without
+              broken accents or CJK characters, copy spreadsheet-ready TSV with merged-header
+              support, or copy clean Markdown tables for AI prompts and docs.
+            </p>
+          </article>
+
+          <article class="card">
+            <span class="card-kicker">Strict Privacy</span>
+            <h3>Zero Tracking &amp; Zero Data Collection</h3>
+            <p>
+              PlainTable never requests broad access to all websites and never sends page data off
+              your device. Everything runs locally inside your browser only when you click the
+              toolbar icon.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="how-heading">
+        <h2 id="how-heading" class="section-title">How It Works</h2>
+        <div class="steps-card">
+          <div class="step">
+            <span class="step-num">1</span>
+            <h3>Click PlainTable</h3>
+            <p>Open any webpage with a table or repeating list and click the PlainTable toolbar icon.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">2</span>
+            <h3>Preview &amp; Switch</h3>
+            <p>Confirm the highlighted region on the page or use Prev / Next to select another detected table or list.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">3</span>
+            <h3>Export in One Click</h3>
+            <p>Click Download CSV, Copy for Excel, or Copy Markdown (AI) — ready to paste or open immediately.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-label="Privacy guarantee">
+        <div class="privacy-strip">
+          <div>
+            <h2>No Analytics. No Cookies. No Remote Servers.</h2>
+            <p>
+              Even this documentation site loads zero external scripts, zero trackers, and zero
+              cookies. PlainTable is designed to stay completely local from end to end.
+            </p>
+          </div>
+          <a class="strip-link" href="./privacy.html">View Full Privacy Policy →</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <span>PlainTable · 100% Local Chrome Extension</span>
+        <div class="footer-links">
+          <a href="./privacy.html">Privacy Policy</a>
+          <span>·</span>
+          <span>Support: <a href="mailto:perrylu083@gmail.com">perrylu083@gmail.com</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
