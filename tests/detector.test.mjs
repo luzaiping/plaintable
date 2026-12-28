@@ -33,12 +33,13 @@ function createDomSandbox({ title = "Comparison of web browsers - Wikipedia", in
   }
 
   class FakeElement {
-    constructor(tagName, attrs = {}, rect = { top: 0, left: 0, width: 600, height: 200 }, style = {}) {
+    constructor(tagName, attrs = {}, rect = { top: 0, left: 0, width: 600, height: 200 }, style = {}, ownerDoc = null) {
       this.nodeType = NodeConsts.ELEMENT_NODE;
       this.tagName = tagName.toUpperCase();
       this.attrs = new Map();
       this.childNodes = [];
       this.parentElement = null;
+      this.ownerDocument = ownerDoc;
       this.isConnected = true;
       this.hidden = false;
       this.style = { display: "", visibility: "", opacity: "1", overflow: "visible", overflowY: "visible", ...style };
@@ -142,7 +143,8 @@ function createDomSandbox({ title = "Comparison of web browsers - Wikipedia", in
     }
 
     getBoundingClientRect() {
-      const top = this._rect.top - win.scrollY;
+      const targetWin = (this.ownerDocument && this.ownerDocument.defaultView) || win;
+      const top = this._rect.top - targetWin.scrollY;
       return {
         top,
         left: this._rect.left,
@@ -216,13 +218,117 @@ function createDomSandbox({ title = "Comparison of web browsers - Wikipedia", in
 
   let listener = null;
 
+  function makeWindowAndDoc(docTitle, wInnerWidth, wInnerHeight) {
+    const fScrollCalls = [];
+    const fListeners = new Map();
+    const fDoc = {
+      title: docTitle,
+      documentElement: null,
+      body: null,
+      scrollingElement: null,
+      defaultView: null,
+      createElement(tag) {
+        return new FakeElement(tag, {}, undefined, undefined, fDoc);
+      },
+      getElementById(id) {
+        const walk = (node) => {
+          if (node.id === id) return node;
+          for (const child of node.children) {
+            const found = walk(child);
+            if (found) return found;
+          }
+          return null;
+        };
+        return walk(fDoc.documentElement);
+      },
+      querySelectorAll(selector) {
+        return fDoc.documentElement.querySelectorAll(selector);
+      },
+      querySelector(selector) {
+        return fDoc.documentElement.querySelector(selector);
+      },
+    };
+    const fDocEl = new FakeElement("html", {}, { top: 0, left: 0, width: wInnerWidth, height: 3000 }, {}, fDoc);
+    const fBody = new FakeElement("body", {}, { top: 0, left: 0, width: wInnerWidth, height: 3000 }, {}, fDoc);
+    fDocEl.appendChild(fBody);
+    fDoc.documentElement = fDocEl;
+    fDoc.body = fBody;
+    fDoc.scrollingElement = fDocEl;
+
+    const fWin = {
+      innerWidth: wInnerWidth,
+      innerHeight: wInnerHeight,
+      scrollY: 0,
+      scrollX: 0,
+      document: fDoc,
+      getComputedStyle(el) {
+        return {
+          display: el.style.display || "block",
+          visibility: el.style.visibility || "visible",
+          opacity: el.style.opacity || "1",
+          overflow: el.style.overflow || "visible",
+          overflowY: el.style.overflowY || "visible",
+          borderLeftWidth: el.style.borderLeftWidth || "0px",
+          borderTopWidth: el.style.borderTopWidth || "0px",
+          borderRightWidth: el.style.borderRightWidth || "0px",
+          borderBottomWidth: el.style.borderBottomWidth || "0px",
+          paddingLeft: el.style.paddingLeft || "0px",
+          paddingTop: el.style.paddingTop || "0px",
+          paddingRight: el.style.paddingRight || "0px",
+          paddingBottom: el.style.paddingBottom || "0px",
+        };
+      },
+      scrollTo(arg1, arg2) {
+        if (typeof arg1 === "object" && arg1 !== null) {
+          fScrollCalls.push(arg1);
+          if (typeof arg1.top === "number") fWin.scrollY = arg1.top;
+        } else {
+          fScrollCalls.push({ left: arg1, top: arg2 });
+          if (typeof arg2 === "number") fWin.scrollY = arg2;
+        }
+      },
+      requestAnimationFrame(cb) {
+        cb(0);
+        return 1;
+      },
+      cancelAnimationFrame() {},
+      setTimeout() {
+        return 1;
+      },
+      clearTimeout() {},
+      addEventListener(type, fn) {
+        if (!fListeners.has(type)) fListeners.set(type, new Set());
+        fListeners.get(type).add(fn);
+      },
+      removeEventListener(type, fn) {
+        if (fListeners.has(type)) fListeners.get(type).delete(fn);
+      },
+    };
+    fDoc.defaultView = fWin;
+
+    function fEl(tag, attrs = {}, children = [], rect, style) {
+      const node = new FakeElement(tag, attrs, rect, style, fDoc);
+      for (const child of children) {
+        if (typeof child === "string") {
+          node.appendChild(new FakeText(child));
+        } else if (child) {
+          node.appendChild(child);
+        }
+      }
+      return node;
+    }
+
+    return { doc: fDoc, win: fWin, body: fBody, el: fEl, scrollCalls: fScrollCalls, listeners: fListeners };
+  }
+
   const doc = {
     title,
     documentElement: docEl,
     body,
     scrollingElement: docEl,
+    defaultView: null,
     createElement(tag) {
-      return new FakeElement(tag);
+      return new FakeElement(tag, {}, undefined, undefined, doc);
     },
     getElementById(id) {
       const walk = (node) => {
@@ -256,6 +362,14 @@ function createDomSandbox({ title = "Comparison of web browsers - Wikipedia", in
         opacity: el.style.opacity || "1",
         overflow: el.style.overflow || "visible",
         overflowY: el.style.overflowY || "visible",
+        borderLeftWidth: el.style.borderLeftWidth || "0px",
+        borderTopWidth: el.style.borderTopWidth || "0px",
+        borderRightWidth: el.style.borderRightWidth || "0px",
+        borderBottomWidth: el.style.borderBottomWidth || "0px",
+        paddingLeft: el.style.paddingLeft || "0px",
+        paddingTop: el.style.paddingTop || "0px",
+        paddingRight: el.style.paddingRight || "0px",
+        paddingBottom: el.style.paddingBottom || "0px",
       };
     },
     scrollTo(arg1, arg2) {
@@ -268,10 +382,12 @@ function createDomSandbox({ title = "Comparison of web browsers - Wikipedia", in
       }
     },
     requestAnimationFrame(cb) {
-      cb(0);
-      return 1;
+      rafQueue.push(cb);
+      return rafQueue.length;
     },
-    cancelAnimationFrame() {},
+    cancelAnimationFrame() {
+      rafQueue.length = 0;
+    },
     setTimeout() {
       return 1;
     },
@@ -279,6 +395,10 @@ function createDomSandbox({ title = "Comparison of web browsers - Wikipedia", in
     addEventListener() {},
     removeEventListener() {},
   };
+  const rafQueue = [];
+  doc.defaultView = win;
+  docEl.ownerDocument = doc;
+  body.ownerDocument = doc;
 
   const sandbox = {
     window: win,
@@ -305,11 +425,17 @@ function createDomSandbox({ title = "Comparison of web browsers - Wikipedia", in
     listener(msg, {}, (res) => {
       reply = res === undefined ? null : JSON.parse(JSON.stringify(res));
     });
+    let guard = 0;
+    while (rafQueue.length > 0 && guard < 40) {
+      const cb = rafQueue.shift();
+      cb(guard * 16);
+      guard += 1;
+    }
     return reply;
   }
 
   function el(tag, attrs = {}, children = [], rect, style) {
-    const node = new FakeElement(tag, attrs, rect, style);
+    const node = new FakeElement(tag, attrs, rect, style, doc);
     for (const child of children) {
       if (typeof child === "string") {
         node.appendChild(new FakeText(child));
@@ -320,7 +446,7 @@ function createDomSandbox({ title = "Comparison of web browsers - Wikipedia", in
     return node;
   }
 
-  return { body, doc, win, el, sendMessage, scrollCalls };
+  return { body, doc, win, el, sendMessage, scrollCalls, createIframeContext: makeWindowAndDoc };
 }
 
 test("rejects presentation, navbox, and multi-column list layout tables", () => {
@@ -798,4 +924,240 @@ test("flattens Wikipedia General information Latest release (Version / Date) hea
   assert.match(excelHtml, /<tr><th[^>]*>Version<\/th><th[^>]*>Date<\/th><\/tr>/);
   assert.match(excelHtml, /<th rowspan="2"[^>]*>Amaya \(discontinued\)<\/th>/);
   assert.match(excelHtml, /<td class="txt" style="mso-number-format:\\@">2012-01-18<\/td>/);
+});
+
+test("detects tables inside accessible same-origin iframes (W3Schools Tryit style), offsets/clips overlay, and skips cross-origin/tiny iframes", () => {
+  const { body, doc, el, sendMessage, createIframeContext } = createDomSandbox({
+    title: "W3Schools Tryit Editor",
+    innerWidth: 1280,
+    innerHeight: 900,
+  });
+
+  // 1) Cross-origin iframe whose contentDocument throws SecurityError -> safely skipped
+  const crossOriginIframe = el("iframe", { id: "ad-frame" }, [], { top: 80, left: 1050, width: 200, height: 600 });
+  Object.defineProperty(crossOriginIframe, "contentDocument", {
+    get() {
+      const err = new Error("Blocked a frame with origin from accessing a cross-origin frame.");
+      err.name = "SecurityError";
+      throw err;
+    },
+  });
+  body.appendChild(crossOriginIframe);
+
+  // 2) Tiny tracking iframe -> ignored
+  const tinyCtx = createIframeContext("tracker", 20, 20);
+  tinyCtx.body.appendChild(
+    tinyCtx.el("table", {}, [
+      tinyCtx.el("tr", {}, [tinyCtx.el("th", {}, ["A"]), tinyCtx.el("th", {}, ["B"])]),
+      tinyCtx.el("tr", {}, [tinyCtx.el("td", {}, ["1"]), tinyCtx.el("td", {}, ["2"])]),
+    ])
+  );
+  const tinyIframe = el("iframe", { id: "tiny" }, [], { top: 10, left: 10, width: 20, height: 20 });
+  tinyIframe.contentDocument = tinyCtx.doc;
+  tinyIframe.contentWindow = tinyCtx.win;
+  body.appendChild(tinyIframe);
+
+  // 3) Same-origin W3Schools Tryit preview iframe with border + padding
+  const frameCtx = createIframeContext("Result", 616, 400);
+  const heading = frameCtx.el("h2", {}, ["HTML Table"], { top: 10, left: 10, width: 580, height: 32 });
+  const tryitTable = frameCtx.el(
+    "table",
+    {},
+    [
+      frameCtx.el("tr", {}, [
+        frameCtx.el("th", {}, ["Company"]),
+        frameCtx.el("th", {}, ["Contact"]),
+        frameCtx.el("th", {}, ["Country"]),
+      ]),
+      frameCtx.el("tr", {}, [
+        frameCtx.el("td", {}, ["Alfreds Futterkiste"]),
+        frameCtx.el("td", {}, ["Maria Anders"]),
+        frameCtx.el("td", {}, ["Germany"]),
+      ]),
+      frameCtx.el("tr", {}, [
+        frameCtx.el("td", {}, ["Centro comercial Moctezuma"]),
+        frameCtx.el("td", {}, ["Francisco Chang"]),
+        frameCtx.el("td", {}, ["Mexico"]),
+      ]),
+    ],
+    // Extends past iframe's 400px inner height to verify clipping
+    { top: 50, left: 10, width: 580, height: 480 }
+  );
+  frameCtx.body.appendChild(heading);
+  frameCtx.body.appendChild(tryitTable);
+
+  const resultIframe = el(
+    "iframe",
+    { id: "iframeResult" },
+    [],
+    { top: 60, left: 420, width: 616, height: 400 },
+    { borderLeftWidth: "2px", borderTopWidth: "4px", borderRightWidth: "2px", borderBottomWidth: "4px", paddingLeft: "3px", paddingTop: "1px" }
+  );
+  resultIframe.contentDocument = frameCtx.doc;
+  resultIframe.contentWindow = frameCtx.win;
+  body.appendChild(resultIframe);
+
+  const scan = sendMessage({ type: "PLAIN_TABLE_SCAN" });
+  assert.equal(scan.ok, true);
+  assert.equal(scan.candidates.length, 1);
+  assert.equal(scan.candidates[0].type, "table");
+  assert.equal(scan.candidates[0].label, "HTML Table");
+  assert.equal(scan.candidates[0].rows, 3);
+  assert.equal(scan.candidates[0].cols, 3);
+
+  // Overlay is mounted on top document with iframe origin offset (border + padding) and clipped bottom
+  const overlay = doc.getElementById("__plain-table-highlight__");
+  assert.ok(overlay);
+  assert.equal(overlay.style.display, "block");
+  // originX = 420 + 2 + 3 = 425; table left = 10 -> 435; pad = 3 -> 432
+  assert.equal(overlay.style.left, "432px");
+  // originY = 60 + 4 + 1 = 65; table top = 50 -> 115; pad = 3 -> 112
+  assert.equal(overlay.style.top, "112px");
+  // clipBottom = 60 + 400 - 4 = 456; table bottom unclipped = 65 + 530 = 595 -> clipped = 456; + pad 3 = 459; height = 459 - 112 = 347
+  assert.equal(overlay.style.height, "347px");
+
+  // Scroll listener attached to iframe window
+  assert.equal(frameCtx.listeners.get("scroll").size, 1);
+
+  const extracted = sendMessage({ type: "PLAIN_TABLE_EXTRACT", index: 0 });
+  assert.equal(extracted.ok, true);
+  assert.deepEqual(extracted.rows[0], ["Company", "Contact", "Country"]);
+  assert.deepEqual(extracted.rows[1], ["Alfreds Futterkiste", "Maria Anders", "Germany"]);
+
+  // Clear highlight detaches iframe scroll listener
+  const cleared = sendMessage({ type: "PLAIN_TABLE_CLEAR" });
+  assert.equal(cleared.ok, true);
+  assert.equal(frameCtx.listeners.get("scroll").size, 0);
+
+  // Removing the iframe reports disconnected cleanly
+  resultIframe.remove();
+  const afterRemove = sendMessage({ type: "PLAIN_TABLE_EXTRACT", index: 0 });
+  assert.equal(afterRemove.ok, false);
+});
+
+test("orders candidates in DOM document order across top document and same-origin iframe, and scrolls iframe + top page when off-screen", () => {
+  const { body, el, sendMessage, scrollCalls, createIframeContext } = createDomSandbox({
+    innerWidth: 1280,
+    innerHeight: 800,
+  });
+
+  const makeSimpleTable = (factory, header, rowVal, rect) =>
+    factory("table", {}, [
+      factory("tr", {}, [factory("th", {}, [header]), factory("th", {}, ["Value"])]),
+      factory("tr", {}, [factory("td", {}, [rowVal]), factory("td", {}, ["123"])]),
+    ], rect);
+
+  body.appendChild(makeSimpleTable(el, "TopBefore", "RowA", { top: 80, height: 180 }));
+
+  const frameCtx = createIframeContext("Embedded", 600, 360);
+  // Table sits scrolled down inside the iframe
+  frameCtx.body.appendChild(makeSimpleTable(frameCtx.el, "InsideFrame", "RowB", { top: 700, height: 180 }));
+  const iframe = el("iframe", { id: "mid-frame" }, [], { top: 1200, left: 100, width: 600, height: 360 });
+  iframe.contentDocument = frameCtx.doc;
+  iframe.contentWindow = frameCtx.win;
+  body.appendChild(iframe);
+
+  body.appendChild(makeSimpleTable(el, "TopAfter", "RowC", { top: 1800, height: 180 }));
+
+  const scan = sendMessage({ type: "PLAIN_TABLE_SCAN" });
+  assert.equal(scan.ok, true);
+  assert.equal(scan.candidates.length, 3);
+  assert.deepEqual(
+    scan.candidates.map((c) => c.label),
+    ["TopBefore · Value", "InsideFrame · Value", "TopAfter · Value"]
+  );
+
+  // Select the iframe candidate -> scrolls inside iframe AND scrolls top window to show iframe
+  const selectRes = sendMessage({ type: "PLAIN_TABLE_SELECT", index: 1 });
+  assert.equal(selectRes.ok, true);
+  assert.ok(frameCtx.scrollCalls.length >= 1, "expected iframe window to scroll to embedded table");
+  assert.ok(scrollCalls.length >= 1, "expected top window to scroll to off-screen iframe");
+});
+
+test("clips overlay to inner scrollable container, flips badge inside near top edge, and clears DOM cleanly", () => {
+  const { body, doc, el, sendMessage } = createDomSandbox({
+    innerWidth: 1280,
+    innerHeight: 800,
+  });
+
+  // Inner scrollable container (overflow-y: auto) holding a taller table
+  const scroller = el(
+    "div",
+    { class: "table-scroll-wrap" },
+    [],
+    { top: 100, left: 40, width: 500, height: 240 },
+    {
+      overflowY: "auto",
+      borderTopWidth: "2px",
+      borderBottomWidth: "2px",
+      borderLeftWidth: "1px",
+      borderRightWidth: "1px",
+    }
+  );
+  scroller.scrollHeight = 720;
+  scroller.clientHeight = 240;
+
+  const tallTable = el(
+    "table",
+    {},
+    [
+      el("thead", {}, [el("tr", {}, [el("th", {}, ["Item"]), el("th", {}, ["Qty"])])]),
+      el("tbody", {}, [
+        el("tr", {}, [el("td", {}, ["Alpha"]), el("td", {}, ["10"])]),
+        el("tr", {}, [el("td", {}, ["Beta"]), el("td", {}, ["20"])]),
+      ]),
+    ],
+    // Extends above and below the scroll container bounds
+    { top: 60, left: 50, width: 480, height: 600 }
+  );
+  scroller.appendChild(tallTable);
+  body.appendChild(scroller);
+
+  // Also a table hugging the very top edge of the viewport (top: 8) to test badge flip
+  const topEdgeTable = el(
+    "table",
+    {},
+    [
+      el("thead", {}, [el("tr", {}, [el("th", {}, ["Name"]), el("th", {}, ["Status"])])]),
+      el("tbody", {}, [
+        el("tr", {}, [el("td", {}, ["Service A"]), el("td", {}, ["OK"])]),
+        el("tr", {}, [el("td", {}, ["Service B"]), el("td", {}, ["OK"])]),
+      ]),
+    ],
+    { top: 8, left: 600, width: 400, height: 120 }
+  );
+  body.appendChild(topEdgeTable);
+
+  const scan = sendMessage({ type: "PLAIN_TABLE_SCAN" });
+  assert.equal(scan.ok, true);
+  assert.equal(scan.candidates.length, 2);
+
+  assert.deepEqual(
+    scan.candidates.map((c) => c.label),
+    ["Item · Qty", "Name · Status"]
+  );
+
+  // Select the table inside the scrollable container
+  const selScroller = sendMessage({ type: "PLAIN_TABLE_SELECT", index: 0 });
+  assert.equal(selScroller.ok, true);
+  assert.ok(tallTable._scrollIntoViewCalls.length >= 1, "expected scrollIntoView inside nested scrollable container");
+
+  const overlay = doc.getElementById("__plain-table-highlight__");
+  assert.ok(overlay);
+  assert.equal(overlay.style.display, "block");
+  // Scroller inner vertical bounds: top = 100 + 2 = 102, bottom = 340 - 2 = 338; overlay pad = 3
+  assert.equal(overlay.style.top, "99px");
+  assert.equal(overlay.style.height, "242px");
+
+  // Select the top-edge table -> badge flips inside the highlight box (top: 4px, left: 4px)
+  const selTop = sendMessage({ type: "PLAIN_TABLE_SELECT", index: 1 });
+  assert.equal(selTop.ok, true);
+  const badge = overlay.children[0];
+  assert.equal(badge.style.top, "4px");
+  assert.equal(badge.style.left, "4px");
+
+  // Clear highlight removes overlay completely with zero residual DOM nodes
+  const clear = sendMessage({ type: "PLAIN_TABLE_CLEAR" });
+  assert.equal(clear.ok, true);
+  assert.equal(doc.getElementById("__plain-table-highlight__"), null);
 });

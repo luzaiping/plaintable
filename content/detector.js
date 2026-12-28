@@ -7,6 +7,10 @@
   const OVERLAY_ID = "__plain-table-highlight__";
   const OVERLAY_ATTR = "data-plain-table-overlay";
   const MAX_CANDIDATES = 25;
+  const MAX_IFRAME_DEPTH = 4;
+  const MAX_IFRAME_COUNT = 20;
+  const MIN_IFRAME_WIDTH = 60;
+  const MIN_IFRAME_HEIGHT = 40;
   const PREVIEW_MAX_ROWS = 3;
   const PREVIEW_MAX_COLS = 4;
   const PREVIEW_CELL_MAX_CHARS = 60;
@@ -117,7 +121,7 @@
   const NON_DATA_LIST_CLASS_RE =
     /\b(breadcrumb|pagination|pager|navbar|nav-menu|topbar|toolbar|toc|mw-toc|vector-toc|navbox|catlinks|mw-normal-catlinks|mw-editsection|reflist|references|mw-references-wrap|hatnote|ambox|ombox|tmbox|cmbox|fmbox|imbox|mbox-text)\b/i;
 
-  /** @type {Array<{ element: Element, type: "table" | "list", mode: "html-table" | "aria-table" | "dl" | "list", skipNestedTables?: boolean, label: string, score: number, rowCount: number, colCount: number, previewRows: string[][], clusterKey?: string }>} */
+  /** @type {Array<{ element: Element, frameDoc: Document, frameChain: Element[], type: "table" | "list", mode: "html-table" | "aria-table" | "dl" | "list", skipNestedTables?: boolean, label: string, score: number, rowCount: number, colCount: number, previewRows: string[][], clusterKey?: string }>} */
   let candidates = [];
   let activeIndex = -1;
   let hasScanned = false;
@@ -130,7 +134,228 @@
   let rafId = 0;
   let settleTimerId = 0;
   let settleFramesRemaining = 0;
-  let listenersAttached = false;
+  /** @type {Set<Window>} */
+  const attachedWindows = new Set();
+
+  function getDocOf(el) {
+    return (el && el.ownerDocument) || document;
+  }
+
+  function getWinOf(el) {
+    const doc = getDocOf(el);
+    return (doc && doc.defaultView) || window;
+  }
+
+  function isCandidateConnected(candidate) {
+    if (!candidate || !candidate.element || !candidate.element.isConnected) {
+      return false;
+    }
+    const chain = candidate.frameChain || [];
+    for (const frameEl of chain) {
+      if (!frameEl || !frameEl.isConnected) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function getFrameContentOriginAndClip(frameEl) {
+    const fRect = frameEl.getBoundingClientRect();
+    const style = getWinOf(frameEl).getComputedStyle(frameEl);
+    const bLeft = parseFloat(style.borderLeftWidth) || 0;
+    const bTop = parseFloat(style.borderTopWidth) || 0;
+    const bRight = parseFloat(style.borderRightWidth) || 0;
+    const bBottom = parseFloat(style.borderBottomWidth) || 0;
+    const pLeft = parseFloat(style.paddingLeft) || 0;
+    const pTop = parseFloat(style.paddingTop) || 0;
+    const pRight = parseFloat(style.paddingRight) || 0;
+    const pBottom = parseFloat(style.paddingBottom) || 0;
+    return {
+      originX: fRect.left + bLeft + pLeft,
+      originY: fRect.top + bTop + pTop,
+      clipRight: fRect.right - bRight - pRight,
+      clipBottom: fRect.bottom - bBottom - pBottom,
+    };
+  }
+
+  const CLIP_OVERFLOW_VALUES = new Set(["auto", "scroll", "hidden", "clip"]);
+
+  function clipRectToAncestors(el, rect) {
+    const doc = getDocOf(el);
+    const win = getWinOf(el);
+    let { top, left, right, bottom } = rect;
+    let parent = el.parentElement;
+    let steps = 0;
+
+    while (parent && parent !== doc.body && parent !== doc.documentElement && steps < 20) {
+      const style = win.getComputedStyle(parent);
+      const overflowX = (style.overflowX || style.overflow || "visible").toLowerCase();
+      const overflowY = (style.overflowY || style.overflow || "visible").toLowerCase();
+      const clipX = CLIP_OVERFLOW_VALUES.has(overflowX);
+      const clipY = CLIP_OVERFLOW_VALUES.has(overflowY);
+
+      if (clipX || clipY) {
+        const pRect = parent.getBoundingClientRect();
+        if (pRect.width >= 1 && pRect.height >= 1) {
+          if (clipX) {
+            const bLeft = parseFloat(style.borderLeftWidth) || 0;
+            const bRight = parseFloat(style.borderRightWidth) || 0;
+            left = Math.max(left, pRect.left + bLeft);
+            right = Math.min(right, pRect.right - bRight);
+          }
+          if (clipY) {
+            const bTop = parseFloat(style.borderTopWidth) || 0;
+            const bBottom = parseFloat(style.borderBottomWidth) || 0;
+            top = Math.max(top, pRect.top + bTop);
+            bottom = Math.min(bottom, pRect.bottom - bBottom);
+          }
+          if (bottom <= top || right <= left) {
+            return { top, left, right: left, bottom: top, width: 0, height: 0 };
+          }
+        }
+      }
+
+      parent = parent.parentElement;
+      steps += 1;
+    }
+
+    return { top, left, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+  }
+
+  function getElementRectInTopViewport(el, frameChain = [], clipToFrames = true) {
+    const rawRect = el.getBoundingClientRect();
+    let top = rawRect.top;
+    let left = rawRect.left;
+    let right = rawRect.right;
+    let bottom = rawRect.bottom;
+
+    if (clipToFrames) {
+      const clipped = clipRectToAncestors(el, { top, left, right, bottom });
+      if (clipped.width < 1 || clipped.height < 1) {
+        return clipped;
+      }
+      top = clipped.top;
+      left = clipped.left;
+      right = clipped.right;
+      bottom = clipped.bottom;
+    }
+
+    if (Array.isArray(frameChain) && frameChain.length > 0) {
+      for (let i = frameChain.length - 1; i >= 0; i -= 1) {
+        const frameEl = frameChain[i];
+        const { originX, originY, clipRight, clipBottom } = getFrameContentOriginAndClip(frameEl);
+        top += originY;
+        bottom += originY;
+        left += originX;
+        right += originX;
+        if (clipToFrames) {
+          top = Math.max(top, originY);
+          left = Math.max(left, originX);
+          bottom = Math.min(bottom, clipBottom);
+          right = Math.min(right, clipRight);
+          const clippedFrame = clipRectToAncestors(frameEl, { top, left, right, bottom });
+          if (clippedFrame.width < 1 || clippedFrame.height < 1) {
+            return clippedFrame;
+          }
+          top = clippedFrame.top;
+          left = clippedFrame.left;
+          right = clippedFrame.right;
+          bottom = clippedFrame.bottom;
+        }
+      }
+    }
+
+    const width = Math.max(0, right - left);
+    const height = Math.max(0, bottom - top);
+    return {
+      top,
+      left,
+      right: left + width,
+      bottom: top + height,
+      width,
+      height,
+    };
+  }
+
+  function isFrameVisible(frameEl) {
+    if (!frameEl || frameEl.nodeType !== Node.ELEMENT_NODE || !frameEl.isConnected) {
+      return false;
+    }
+    if (frameEl.hidden || (typeof frameEl.hasAttribute === "function" && frameEl.hasAttribute("hidden"))) {
+      return false;
+    }
+    const style = getWinOf(frameEl).getComputedStyle(frameEl);
+    if (
+      style.display === "none" ||
+      style.visibility === "hidden" ||
+      style.visibility === "collapse" ||
+      parseFloat(style.opacity) === 0
+    ) {
+      return false;
+    }
+    const rect = frameEl.getBoundingClientRect();
+    if (rect.width < MIN_IFRAME_WIDTH || rect.height < MIN_IFRAME_HEIGHT) {
+      return false;
+    }
+    return !isClippedByCollapsedAncestor(frameEl);
+  }
+
+  function collectFrameContexts() {
+    /** @type {Array<{ doc: Document, win: Window, frameChain: Element[] }>} */
+    const contexts = [{ doc: document, win: window, frameChain: [] }];
+    const visitedDocs = new Set([document]);
+
+    function walk(ctx, depth) {
+      if (depth >= MAX_IFRAME_DEPTH || contexts.length >= MAX_IFRAME_COUNT) {
+        return;
+      }
+      let frames;
+      try {
+        frames = Array.from(ctx.doc.querySelectorAll("iframe, frame"));
+      } catch {
+        return;
+      }
+
+      for (const frameEl of frames) {
+        if (contexts.length >= MAX_IFRAME_COUNT) {
+          return;
+        }
+        if (!isFrameVisible(frameEl)) {
+          continue;
+        }
+
+        let frameDoc = null;
+        let frameWin = null;
+        try {
+          frameDoc = frameEl.contentDocument;
+          frameWin = frameEl.contentWindow || (frameDoc && frameDoc.defaultView) || null;
+          // Probe readable access; cross-origin or opaque sandboxed frames throw SecurityError
+          if (!frameDoc || !frameDoc.documentElement || !frameDoc.body) {
+            continue;
+          }
+          void frameDoc.querySelectorAll;
+        } catch {
+          continue;
+        }
+
+        if (visitedDocs.has(frameDoc)) {
+          continue;
+        }
+        visitedDocs.add(frameDoc);
+
+        const childCtx = {
+          doc: frameDoc,
+          win: frameWin || ctx.win,
+          frameChain: [...ctx.frameChain, frameEl],
+        };
+        contexts.push(childCtx);
+        walk(childCtx, depth + 1);
+      }
+    }
+
+    walk(contexts[0], 0);
+    return contexts;
+  }
 
   function isOverlayNode(node) {
     if (!node || node.nodeType !== Node.ELEMENT_NODE) {
@@ -175,7 +400,7 @@
     if (el.hidden || (typeof el.hasAttribute === "function" && el.hasAttribute("hidden"))) {
       return true;
     }
-    const style = window.getComputedStyle(el);
+    const style = getWinOf(el).getComputedStyle(el);
     if (
       style.display === "none" ||
       style.visibility === "hidden" ||
@@ -187,13 +412,15 @@
   }
 
   function isClippedByCollapsedAncestor(el) {
+    const doc = getDocOf(el);
+    const win = getWinOf(el);
     let parent = el.parentElement;
     let steps = 0;
-    while (parent && parent !== document.body && parent !== document.documentElement && steps < 12) {
+    while (parent && parent !== doc.body && parent !== doc.documentElement && steps < 12) {
       if (isElementHidden(parent)) {
         return true;
       }
-      const style = window.getComputedStyle(parent);
+      const style = win.getComputedStyle(parent);
       if (
         style.overflow === "hidden" ||
         style.overflow === "clip" ||
@@ -215,7 +442,7 @@
     if (!el || !el.isConnected || isElementHidden(el)) {
       return false;
     }
-    const style = window.getComputedStyle(el);
+    const style = getWinOf(el).getComputedStyle(el);
     if (parseFloat(style.opacity) === 0) {
       return false;
     }
@@ -351,10 +578,11 @@
 
     const labelledBy = el.getAttribute("aria-labelledby");
     if (labelledBy) {
+      const doc = getDocOf(el);
       const parts = labelledBy
         .split(/\s+/)
         .map((id) => {
-          const target = document.getElementById(id);
+          const target = doc.getElementById(id);
           return target ? extractCleanText(target) : "";
         })
         .filter(Boolean);
@@ -1322,7 +1550,7 @@
       if (!INLINE_PHRASING_TAGS.has(item.tagName)) {
         return false;
       }
-      const display = window.getComputedStyle(item).display;
+      const display = getWinOf(item).getComputedStyle(item).display;
       return display === "inline";
     });
     return allInlinePhrasing;
@@ -1365,8 +1593,9 @@
     return Math.round(score * 10) / 10;
   }
 
-  function detectTableCandidates() {
-    const rawTables = Array.from(document.querySelectorAll("table")).filter(isVisibleBox);
+  function detectTableCandidates(ctx) {
+    const doc = ctx.doc;
+    const rawTables = Array.from(doc.querySelectorAll("table")).filter(isVisibleBox);
     const validTableElements = new Set();
     const collected = [];
 
@@ -1410,6 +1639,8 @@
 
       collected.push({
         element: table,
+        frameDoc: doc,
+        frameChain: ctx.frameChain,
         type: "table",
         mode: "html-table",
         skipNestedTables: hasValidNestedTable,
@@ -1422,7 +1653,7 @@
     }
 
     const ariaTables = Array.from(
-      document.querySelectorAll('[role="table"], [role="grid"], [role="treegrid"]')
+      doc.querySelectorAll('[role="table"], [role="grid"], [role="treegrid"]')
     ).filter((el) => el.tagName !== "TABLE" && isVisibleBox(el));
 
     for (const gridEl of ariaTables) {
@@ -1437,6 +1668,8 @@
       const hasHeader = Boolean(gridEl.querySelector('[role="columnheader"]'));
       collected.push({
         element: gridEl,
+        frameDoc: doc,
+        frameChain: ctx.frameChain,
         type: "table",
         mode: "aria-table",
         label: makeCandidateLabel(gridEl, "table", rows),
@@ -1450,11 +1683,12 @@
     return collected;
   }
 
-  function detectListCandidates(tableCandidates) {
+  function detectListCandidates(ctx, tableCandidates) {
+    const doc = ctx.doc;
     const tableEls = tableCandidates.map((c) => c.element);
     const collected = [];
 
-    const dls = Array.from(document.querySelectorAll("dl")).filter(
+    const dls = Array.from(doc.querySelectorAll("dl")).filter(
       (dl) => isVisibleBox(dl) && !isLikelyNavigationContainer(dl)
     );
     for (const dl of dls) {
@@ -1468,6 +1702,8 @@
       }
       collected.push({
         element: dl,
+        frameDoc: doc,
+        frameChain: ctx.frameChain,
         type: "list",
         mode: "dl",
         label: makeCandidateLabel(dl, "list", rows),
@@ -1479,7 +1715,7 @@
     }
 
     const selector = "ul, ol, div, section, main, article, aside, [role='list']";
-    const containers = Array.from(document.querySelectorAll(selector));
+    const containers = Array.from(doc.querySelectorAll(selector));
     let inspected = 0;
 
     for (const container of containers) {
@@ -1530,6 +1766,8 @@
 
       collected.push({
         element: container,
+        frameDoc: doc,
+        frameChain: ctx.frameChain,
         type: "list",
         mode: "list",
         clusterKey: cluster.clusterKey,
@@ -1553,17 +1791,27 @@
     if (a.element === b.element) {
       return 0;
     }
-    if (typeof a.element.compareDocumentPosition === "function") {
-      const pos = a.element.compareDocumentPosition(b.element);
-      if (pos & Node.DOCUMENT_POSITION_FOLLOWING) {
-        return -1;
-      }
-      if (pos & Node.DOCUMENT_POSITION_PRECEDING) {
-        return 1;
+    const pathA = [...(a.frameChain || []), a.element];
+    const pathB = [...(b.frameChain || []), b.element];
+    let i = 0;
+    while (i < pathA.length && i < pathB.length && pathA[i] === pathB[i]) {
+      i += 1;
+    }
+    const nodeA = pathA[i];
+    const nodeB = pathB[i];
+    if (nodeA && nodeB && getDocOf(nodeA) === getDocOf(nodeB)) {
+      if (typeof nodeA.compareDocumentPosition === "function") {
+        const pos = nodeA.compareDocumentPosition(nodeB);
+        if (pos & Node.DOCUMENT_POSITION_FOLLOWING) {
+          return -1;
+        }
+        if (pos & Node.DOCUMENT_POSITION_PRECEDING) {
+          return 1;
+        }
       }
     }
-    const rectA = a.element.getBoundingClientRect();
-    const rectB = b.element.getBoundingClientRect();
+    const rectA = getElementRectInTopViewport(a.element, a.frameChain, false);
+    const rectB = getElementRectInTopViewport(b.element, b.frameChain, false);
     if (Math.abs(rectA.top - rectB.top) > 1) {
       return rectA.top - rectB.top;
     }
@@ -1582,6 +1830,10 @@
         if (existing.element === candidate.element) {
           redundant = true;
           break;
+        }
+
+        if (existing.frameDoc !== candidate.frameDoc) {
+          continue;
         }
 
         const existingContains = existing.element.contains(candidate.element);
@@ -1632,7 +1884,7 @@
   }
 
   function extractCandidateRows(candidate) {
-    if (!candidate || !candidate.element || !candidate.element.isConnected) {
+    if (!isCandidateConnected(candidate)) {
       return null;
     }
 
@@ -1658,7 +1910,7 @@
   }
 
   function extractCandidateRichRows(candidate) {
-    if (!candidate || !candidate.element || !candidate.element.isConnected) {
+    if (!isCandidateConnected(candidate)) {
       return null;
     }
 
@@ -1673,17 +1925,20 @@
     return null;
   }
 
-  function getViewportOverlapHeight(el) {
-    const rect = el.getBoundingClientRect();
+  function getViewportOverlapHeightForRect(rect, viewportHeight) {
     const visibleTop = Math.max(0, rect.top);
-    const visibleBottom = Math.min(window.innerHeight, rect.bottom);
+    const visibleBottom = Math.min(viewportHeight, rect.bottom);
     return Math.max(0, visibleBottom - visibleTop);
   }
 
-  function isElementComfortablyVisible(el) {
-    const rect = el.getBoundingClientRect();
-    const vh = window.innerHeight || 800;
-    const overlap = getViewportOverlapHeight(el);
+  function getViewportOverlapHeight(candidate) {
+    const rect = getElementRectInTopViewport(candidate.element, candidate.frameChain, true);
+    return getViewportOverlapHeightForRect(rect, window.innerHeight || 800);
+  }
+
+  function isRectComfortablyVisible(rect, viewportHeight) {
+    const vh = viewportHeight || 800;
+    const overlap = getViewportOverlapHeightForRect(rect, vh);
     if (overlap <= 0 || rect.height <= 0) {
       return false;
     }
@@ -1697,6 +1952,16 @@
     return overlap >= vh * 0.45 && rect.top <= vh * 0.55;
   }
 
+  function isElementComfortablyVisible(el, frameChain = []) {
+    const rect = getElementRectInTopViewport(el, frameChain, true);
+    return isRectComfortablyVisible(rect, window.innerHeight || 800);
+  }
+
+  function isElementComfortablyVisibleInOwnWindow(el) {
+    const win = getWinOf(el);
+    return isRectComfortablyVisible(el.getBoundingClientRect(), win.innerHeight || 800);
+  }
+
   function pickInitialCandidateIndex(list) {
     if (list.length === 0) {
       return -1;
@@ -1705,7 +1970,7 @@
     let bestTableIdx = -1;
     let bestAnyIdx = -1;
     for (let i = 0; i < list.length; i += 1) {
-      const overlap = getViewportOverlapHeight(list[i].element);
+      const overlap = getViewportOverlapHeight(list[i]);
       if (overlap >= 40) {
         if (bestAnyIdx === -1) {
           bestAnyIdx = i;
@@ -1726,12 +1991,14 @@
   }
 
   function findScrollableVerticalAncestor(el) {
+    const doc = getDocOf(el);
+    const win = getWinOf(el);
     let parent = el.parentElement;
-    while (parent && parent !== document.documentElement) {
-      if (parent === document.body && document.scrollingElement === document.body) {
+    while (parent && parent !== doc.documentElement) {
+      if (parent === doc.body && doc.scrollingElement === doc.body) {
         break;
       }
-      const style = window.getComputedStyle(parent);
+      const style = win.getComputedStyle(parent);
       if (
         (style.overflowY === "auto" || style.overflowY === "scroll") &&
         parent.scrollHeight > parent.clientHeight + 4
@@ -1743,13 +2010,15 @@
     return null;
   }
 
-  function scrollCandidateIntoView(el) {
+  function scrollElementInOwnWindow(el) {
     if (!el || !el.isConnected) {
       return;
     }
 
+    const win = getWinOf(el);
     const rect = el.getBoundingClientRect();
-    const isTall = rect.height >= window.innerHeight * 0.65;
+    const vh = win.innerHeight || 800;
+    const isTall = rect.height >= vh * 0.65;
     const nestedScroller = findScrollableVerticalAncestor(el);
 
     if (nestedScroller) {
@@ -1765,18 +2034,18 @@
       return;
     }
 
-    if (typeof window.scrollTo === "function") {
+    if (typeof win.scrollTo === "function") {
       const targetTop = isTall
-        ? window.scrollY + rect.top - SCROLL_TOP_OFFSET
-        : window.scrollY + rect.top - Math.max(SCROLL_TOP_OFFSET, (window.innerHeight - rect.height) / 2);
+        ? win.scrollY + rect.top - SCROLL_TOP_OFFSET
+        : win.scrollY + rect.top - Math.max(SCROLL_TOP_OFFSET, (vh - rect.height) / 2);
 
       try {
-        window.scrollTo({
+        win.scrollTo({
           top: Math.max(0, Math.round(targetTop)),
           behavior: "smooth",
         });
       } catch {
-        window.scrollTo(0, Math.max(0, Math.round(targetTop)));
+        win.scrollTo(0, Math.max(0, Math.round(targetTop)));
       }
       return;
     }
@@ -1789,6 +2058,29 @@
       });
     } catch {
       el.scrollIntoView();
+    }
+  }
+
+  function scrollCandidateIntoView(candidate) {
+    if (!isCandidateConnected(candidate)) {
+      return;
+    }
+
+    const chain = candidate.frameChain || [];
+    if (chain.length === 0) {
+      scrollElementInOwnWindow(candidate.element);
+      return;
+    }
+
+    if (!isElementComfortablyVisibleInOwnWindow(candidate.element)) {
+      scrollElementInOwnWindow(candidate.element);
+    }
+
+    for (let i = chain.length - 1; i >= 0; i -= 1) {
+      const frameEl = chain[i];
+      if (!isElementComfortablyVisibleInOwnWindow(frameEl)) {
+        scrollElementInOwnWindow(frameEl);
+      }
     }
   }
 
@@ -1852,12 +2144,12 @@
       return;
     }
     const candidate = candidates[activeIndex];
-    if (!candidate || !candidate.element || !candidate.element.isConnected) {
+    if (!isCandidateConnected(candidate)) {
       clearHighlight(false);
       return;
     }
 
-    const rect = candidate.element.getBoundingClientRect();
+    const rect = getElementRectInTopViewport(candidate.element, candidate.frameChain, true);
     const box = ensureOverlay();
 
     if (rect.width < 1 || rect.height < 1) {
@@ -1916,22 +2208,60 @@
     }, 550);
   }
 
-  function attachViewportListeners() {
-    if (listenersAttached) {
-      return;
+  function getTargetWindowsForCandidate(candidate) {
+    const wins = new Set([window]);
+    const chain = (candidate && candidate.frameChain) || [];
+    for (const frameEl of chain) {
+      try {
+        const frameWin = frameEl.contentWindow || (frameEl.contentDocument && frameEl.contentDocument.defaultView);
+        if (frameWin && typeof frameWin.addEventListener === "function") {
+          wins.add(frameWin);
+        }
+      } catch {
+        // Ignore inaccessible frame windows
+      }
     }
-    listenersAttached = true;
-    window.addEventListener("scroll", scheduleOverlayPositionUpdate, { passive: true, capture: true });
-    window.addEventListener("resize", scheduleOverlayPositionUpdate, { passive: true });
+    return wins;
+  }
+
+  function attachViewportListeners(candidate) {
+    const targetWins = getTargetWindowsForCandidate(candidate);
+
+    for (const win of Array.from(attachedWindows)) {
+      if (!targetWins.has(win)) {
+        try {
+          win.removeEventListener("scroll", scheduleOverlayPositionUpdate, { capture: true });
+          win.removeEventListener("resize", scheduleOverlayPositionUpdate);
+        } catch {
+          // Frame window may already be unloaded
+        }
+        attachedWindows.delete(win);
+      }
+    }
+
+    for (const win of targetWins) {
+      if (!attachedWindows.has(win)) {
+        try {
+          win.addEventListener("scroll", scheduleOverlayPositionUpdate, { passive: true, capture: true });
+          win.addEventListener("resize", scheduleOverlayPositionUpdate, { passive: true });
+          attachedWindows.add(win);
+        } catch {
+          // Ignore inaccessible frame windows
+        }
+      }
+    }
   }
 
   function detachViewportListeners() {
-    if (!listenersAttached) {
-      return;
+    for (const win of Array.from(attachedWindows)) {
+      try {
+        win.removeEventListener("scroll", scheduleOverlayPositionUpdate, { capture: true });
+        win.removeEventListener("resize", scheduleOverlayPositionUpdate);
+      } catch {
+        // Frame window may already be unloaded
+      }
+      attachedWindows.delete(win);
     }
-    listenersAttached = false;
-    window.removeEventListener("scroll", scheduleOverlayPositionUpdate, { capture: true });
-    window.removeEventListener("resize", scheduleOverlayPositionUpdate);
   }
 
   function clearHighlight(resetIndex = false) {
@@ -1963,7 +2293,7 @@
     }
 
     const candidate = candidates[index];
-    if (!candidate || !candidate.element || !candidate.element.isConnected) {
+    if (!isCandidateConnected(candidate)) {
       clearHighlight(true);
       return {
         ok: false,
@@ -1974,10 +2304,10 @@
     activeIndex = index;
     highlightVisible = true;
     ensureOverlay();
-    attachViewportListeners();
+    attachViewportListeners(candidate);
 
     if (shouldScroll) {
-      scrollCandidateIntoView(candidate.element);
+      scrollCandidateIntoView(candidate);
       startScrollSettleTracking();
     } else {
       scheduleOverlayPositionUpdate();
@@ -2017,11 +2347,10 @@
       candidates.length > 0 &&
       activeIndex >= 0 &&
       activeIndex < candidates.length &&
-      candidates[activeIndex].element &&
-      candidates[activeIndex].element.isConnected
+      isCandidateConnected(candidates[activeIndex])
     ) {
       if (highlightVisible) {
-        attachViewportListeners();
+        attachViewportListeners(candidates[activeIndex]);
         scheduleOverlayPositionUpdate();
       }
       return {
@@ -2037,9 +2366,14 @@
     const hadHighlight = highlightVisible;
 
     clearHighlight(true);
-    const tableCandidates = detectTableCandidates();
-    const listCandidates = detectListCandidates(tableCandidates);
-    candidates = deduplicateAndOrderCandidates([...tableCandidates, ...listCandidates]);
+    const contexts = collectFrameContexts();
+    const allDetected = [];
+    for (const ctx of contexts) {
+      const tableCandidates = detectTableCandidates(ctx);
+      const listCandidates = detectListCandidates(ctx, tableCandidates);
+      allDetected.push(...tableCandidates, ...listCandidates);
+    }
+    candidates = deduplicateAndOrderCandidates(allDetected);
     hasScanned = true;
 
     if (candidates.length > 0) {
@@ -2052,7 +2386,11 @@
 
       if (nextIndex === -1) {
         nextIndex = pickInitialCandidateIndex(candidates);
-        shouldScroll = !isElementComfortablyVisible(candidates[nextIndex].element);
+        const initialCandidate = candidates[nextIndex];
+        shouldScroll = !isElementComfortablyVisible(
+          initialCandidate.element,
+          initialCandidate.frameChain
+        );
       }
 
       if (hadHighlight || !forceRescan || nextIndex !== -1) {
@@ -2103,7 +2441,7 @@
           return false;
         }
         const candidate = candidates[message.index];
-        if (!candidate || !candidate.element || !candidate.element.isConnected) {
+        if (!isCandidateConnected(candidate)) {
           sendResponse({
             ok: false,
             error: "That region was removed from the page. Click Rescan to refresh.",
