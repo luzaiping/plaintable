@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — PlainTable
 
-> Last Updated: 2026-12-28 (Sprint #1 Day 5–6 — Submission Ready)
+> Last Updated: 2026-12-28 (v0.1.0 Submitted — In Review)
 
 This document contains ready-to-paste copy and exact dashboard selections for every field in the Chrome Web Store Developer Dashboard.
 
@@ -136,5 +136,5 @@ All PNG screenshots and promo tile are verified **24-bit RGB (no alpha channel)*
 
 | Version | Date | Summary | Status |
 |---|---|---|---|
-| `0.1.0` | 2026-12-28 | Core table/list extraction verified; finalized 1280×800 store screenshots, 440×280 promo tile, GitHub Pages landing & privacy policy (`docs/`), and clean submission package (`dist/plaintable-v0.1.0.zip`). | Ready to Submit |
+| `0.1.0` | 2026-12-28 | Core table/list extraction verified; finalized 1280×800 store screenshots, 440×280 promo tile, GitHub Pages landing & privacy policy (`docs/`), and clean submission package (`dist/plaintable-v0.1.0.zip`). | In Review |
 | `0.1.0` | 2026-12-26 | Day 1 MV3 minimal-permission scaffold initialized (`activeTab` + `scripting`). | Draft |
