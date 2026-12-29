@@ -34,6 +34,20 @@ All links below point directly to the live Chrome Web Store listing and GitHub P
   ```
 - **Tags / Categories**: `Web Scraping`, `Data Extraction`, `CSV`, `Markdown`, `Productivity`, `Chrome Extension`, `Open Source`, `Privacy`
 - **Pricing**: `Free (Open Source)`
+- **Exact AlternativeTo Form Fields**:
+  - **App Name**: `PlainTable` (name only, no tagline)
+  - **Import data from external source**: Click `GitHub` and search `luzaiping/plaintable` (optional)
+  - **Source code**: `Open source` → `MIT License` (matches repo root `LICENSE`)
+  - **Platforms**: `Google Chrome` *(remove default `Online` — PlainTable is a Chrome extension, not a web app)*
+  - **Platform Notes**: *(Leave empty)*
+  - **Company / Author**: `Perry Lu`
+  - **Release Date**: `2026-12-29`
+  - **Social media**: *(Leave empty unless a dedicated product profile exists)*
+  - **Install with a package manager**: *(Leave all fields empty — Chrome extensions are not listed in winget/Homebrew/Flathub/Scoop)*
+  - **Meta — Note about your changes**:
+    ```text
+    New submission for PlainTable (v0.1.0), a newly published Chrome Manifest V3 extension for 100% local single-page table and repeating-list extraction (UTF-8 BOM CSV, Excel/Sheets TSV, and AI-ready Markdown) with activeTab-only permissions. Official Chrome Web Store listing: https://chromewebstore.google.com/detail/plaintable-%E2%80%94-local-table/oglmmmaldacmijedlndlejodfmpidfoe — Source repository: https://github.com/luzaiping/plaintable
+    ```
 - **Links**:
   - **Chrome Web Store**: `https://chromewebstore.google.com/detail/plaintable-%E2%80%94-local-table/oglmmmaldacmijedlndlejodfmpidfoe`
   - **Website**: `https://luzaiping.github.io/plaintable/`
