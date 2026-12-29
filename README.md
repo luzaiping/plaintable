@@ -2,8 +2,9 @@
 
 > **100% local Chrome MV3 extension** to extract HTML tables and repeating lists to **CSV (UTF-8 BOM)**, **TSV for Excel & Google Sheets**, and **Markdown for AI** — `activeTab` only, zero tracking, zero network requests.
 
-**Current Status:** `v0.1.0` submitted to the Chrome Web Store (*In Review*).
+**Current Status:** `v0.1.0` Published on the Chrome Web Store (**Public**).
 
+- **Install on Chrome Web Store:** [PlainTable — Local Table & List to CSV](https://chromewebstore.google.com/detail/plaintable-%E2%80%94-local-table/oglmmmaldacmijedlndlejodfmpidfoe)
 - **Website:** https://luzaiping.github.io/plaintable/
 - **Privacy Policy:** https://luzaiping.github.io/plaintable/privacy.html
 - **Support / Bug Reports:** [GitHub Issues](https://github.com/luzaiping/plaintable/issues) or `perrylu083@gmail.com`
@@ -43,7 +44,8 @@
 
 - `manifest.json`, `popup/`, `content/`, `lib/`, `icons/` — Chrome MV3 extension source
 - `tests/` — Unit and manifest/privacy compliance tests (`node --test`)
-- `docs/` — Zero-tracking GitHub Pages site (`index.html`, `privacy.html`)
+- `docs/` — Static GitHub Pages site (`index.html`, `privacy.html`, `vs/instant-data-scraper/`, `pro/`)
 - `store-assets/` — Chrome Web Store screenshots (1280×800) and promo tile (440×280)
 - `scripts/package.mjs` — Whitelist-only `.zip` packager
 - `CHROMEWEBSTORE.md` — Store listing metadata, permission justifications, and privacy disclosures
+- `GTM-KIT.md` — Directory launch copy packs and support reply templates
