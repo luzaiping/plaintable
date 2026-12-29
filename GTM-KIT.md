@@ -13,6 +13,7 @@ All links below point directly to the live Chrome Web Store listing and GitHub P
 
 ### 1. AlternativeTo
 
+- **Submission Status**: Submitted (`2026-12-29`, Free review queue; linked to `Instant Data Scraper`, `Web Scraper`, `Data Miner`, `Simplescraper`, `Octoparse`, `ParseHub`)
 - **Placement Note**: Submit under **Instant Data Scraper** alternatives (and optionally **Table Capture**). Lead with the three verifiable differentiators: **`activeTab` Only**, **Open Source**, and **AI Markdown**.
 - **Name**: `PlainTable`
 - **Tagline**: `Extract any webpage table or repeating list locally to CSV, Excel (TSV), or AI-ready Markdown — activeTab only, open source.`
@@ -78,8 +79,34 @@ All links below point directly to the live Chrome Web Store listing and GitHub P
   - Clean Markdown table copy tailored for ChatGPT, Claude, Notion, and GitHub
   - Strict privacy architecture: Manifest V3, activeTab + scripting only (no <all_urls>), open source, and zero outbound network requests
   ```
-- **Tags / Categories**: `Data Extraction`, `Web Scraping Tools`, `Browser Extensions`, `Spreadsheet Tools`, `AI Productivity`, `Open Source`
+- **Tags / Categories**: `Data Extraction`, `Browser Extensions`, `Spreadsheet Tools`, `Productivity`, `Open Source`
 - **Pricing**: `Free` (core extraction free forever; optional local Pro utilities planned)
+- **Exact SaaSHub Form Fields (Submitted & Verified: 2026-12-29)**:
+  - **Submission Status**: Submitted via `Free` queue (`Pending approval...`); Verification `ACTIVE` (`2026-12-29`, re-verify quarterly)
+  - **URL**: `https://luzaiping.github.io/plaintable/`
+  - **Product Name**: `PlainTable`
+  - **Tagline**: `100% local Chrome extension to export webpage tables & lists to CSV, Excel, or AI Markdown.`
+  - **Categories**: `Data Extraction`, `Browser Extensions`, `Spreadsheet Tools`, `Productivity`, `Open Source`
+  - **Competitors (ordered by priority)**: `Instant Data Scraper`, `Table Capture`, `Simple Scraper`, `Data Miner`, `Web Scraper`, `Octoparse`, `ParseHub`
+  - **Details**:
+    - **Release Date**: `2026/12/29`
+    - **Open Source**: `Yes`
+    - **Github URL**: `https://github.com/luzaiping/plaintable`
+    - **LinkedIn / Blog / Status Page / App Store / Google Play URLs**: *(Leave empty)*
+    - **Startup Details**: Founder `Perry Lu` *(optional)*
+  - **Pricing**:
+    - **Pricing URL**: *(Leave empty while Pro is waitlist-only)*
+    - **Free Option**: `Yes` | **Free Trial**: `No` | **Paid Option**: `No`
+    - **Starting Price**: *(Leave empty)*
+  - **Images**:
+    - **Logo**: `icons/icon-128.png`
+    - **Screenshots**: `store-assets/screenshot-1-overview.png`, `store-assets/screenshot-2-formats.png`, `store-assets/screenshot-3-switcher.png`, `store-assets/screenshot-4-privacy.png`
+  - **Features and Specs**:
+    1. `Auto Table & List Detection` — `Automatically detects HTML tables and repeating card/row lists on the active tab with on-page visual highlighting and Prev/Next switching.`
+    2. `UTF-8 BOM CSV Export` — `Downloads Excel-ready CSV files with UTF-8 BOM so CJK and accented characters open cleanly without garbled text.`
+    3. `Excel & Sheets TSV Copy` — `Copies spreadsheet-ready tab-separated data to your clipboard with grouped-header normalization.`
+    4. `AI-Ready Markdown Tables` — `Copies clean, escaped Markdown tables ready to paste directly into ChatGPT, Claude, Notion, or GitHub.`
+    5. `100% Local & activeTab Only` — `Manifest V3 Chrome extension using only activeTab and scripting permissions — zero network requests, zero tracking, open source (MIT).`
 - **Links**:
   - **Chrome Web Store**: `https://chromewebstore.google.com/detail/plaintable-%E2%80%94-local-table/oglmmmaldacmijedlndlejodfmpidfoe`
   - **Website**: `https://luzaiping.github.io/plaintable/`
@@ -90,6 +117,7 @@ All links below point directly to the live Chrome Web Store listing and GitHub P
 
 ### 3. Uneed
 
+- **Submission Status**: Skipped (`2026-12-29`, zero-budget policy — draft created at `uneed.best/tool/plaintable`, but Uneed's free waiting line rejects `*.github.io` subdomains and Chrome Web Store URLs without a custom domain; paid tiers start at USD 19.99 / USD 39.99. Revisit only if PlainTable moves to a custom domain.)
 - **Name**: `PlainTable`
 - **Tagline**: `One-click local webpage table & list extractor for CSV, Excel, and AI Markdown`
 - **Short Description**:
@@ -119,6 +147,7 @@ All links below point directly to the live Chrome Web Store listing and GitHub P
 
 ### 4. Microlaunch
 
+- **Submission Status**: Skipped (`2026-12-29`, zero-budget policy — `+ New Launch` currently routes exclusively to paid `Pro Launch` with no free launch option.)
 - **Name**: `PlainTable`
 - **Tagline**: `Extract webpage tables & lists to CSV, Excel, or AI Markdown — 100% local & activeTab only`
 - **Short Description**:
