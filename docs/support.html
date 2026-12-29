@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Support — PlainTable</title>
+    <meta
+      name="description"
+      content="Get help with PlainTable Chrome extension. Copy our support email, open a GitHub issue, or check quick troubleshooting answers."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Crect x='7' y='7' width='18' height='5' rx='1' fill='%23ccfbf1'/%3E%3Crect x='7' y='14' width='8' height='4.5' rx='1' fill='%23ffffff'/%3E%3Crect x='17' y='14' width='8' height='4.5' rx='1' fill='%23ffffff'/%3E%3Crect x='7' y='20.5' width='8' height='4.5' rx='1' fill='%23ffffff'/%3E%3Crect x='17' y='20.5' width='8' height='4.5' rx='1' fill='%23ffffff'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="./">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="7" fill="#0f766e" />
+            <rect x="7" y="7" width="18" height="5" rx="1" fill="#ccfbf1" />
+            <rect x="7" y="14" width="8" height="4.5" rx="1" fill="#ffffff" />
+            <rect x="17" y="14" width="8" height="4.5" rx="1" fill="#ffffff" />
+            <rect x="7" y="20.5" width="8" height="4.5" rx="1" fill="#ffffff" />
+            <rect x="17" y="20.5" width="8" height="4.5" rx="1" fill="#ffffff" />
+          </svg>
+          <span>PlainTable</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="./">Overview</a>
+          <a href="./vs/instant-data-scraper/">Compare</a>
+          <a href="./pro/">Pro (Coming Soon)</a>
+          <a href="./privacy.html">Privacy Policy</a>
+          <a href="./support.html" aria-current="page">Support</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero hero-compact">
+        <div class="badge">
+          <span class="badge-dot" aria-hidden="true"></span>
+          Support · 100% Local Extension
+        </div>
+        <h1>PlainTable Support</h1>
+        <p class="hero-lead">
+          Need help with a table or list export, spotted a bug, or want to request a feature? Reach
+          out directly by email or open an issue on GitHub.
+        </p>
+      </section>
+
+      <section class="section" aria-labelledby="contact-heading">
+        <h2 id="contact-heading" class="section-title">Contact Options</h2>
+        <div class="grid-2">
+          <article class="card card-highlight support-card">
+            <span class="card-kicker">Direct Email</span>
+            <h3>Email Support</h3>
+            <p>
+              Best for general questions, privacy inquiries, or sharing private workflow details.
+            </p>
+            <div class="email-box">
+              <code id="support-email" class="email-address">perrylu083@gmail.com</code>
+            </div>
+            <div class="cta-row">
+              <span class="copy-wrap">
+                <button
+                  type="button"
+                  class="btn btn-primary copy-btn"
+                  command="--copy"
+                  commandfor="support-email"
+                >
+                  <span class="copy-icon" aria-hidden="true"></span>
+                  <span>Copy Email</span>
+                </button>
+                <span class="copy-status" role="status"></span>
+              </span>
+              <a
+                class="btn btn-secondary"
+                href="mailto:perrylu083@gmail.com?subject=PlainTable%20Support"
+              >
+                Open Mail App
+              </a>
+            </div>
+            <p class="support-note">
+              Using webmail (Gmail, Outlook Web, etc.)? Click <strong>Copy Email</strong> and paste
+              it into your inbox.
+            </p>
+          </article>
+
+          <article class="card support-card">
+            <span class="card-kicker">Public Tracker</span>
+            <h3>GitHub Issues</h3>
+            <p>
+              Best for bug reports, tricky table layouts, and feature requests you want to track
+              publicly.
+            </p>
+            <div class="cta-row">
+              <a
+                class="btn btn-secondary"
+                href="https://github.com/luzaiping/plaintable/issues"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open GitHub Issues →
+              </a>
+            </div>
+            <p class="support-note">
+              Tip: If the page is public, include its URL and a brief note on what you expected in
+              the exported CSV, Excel, or Markdown output.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="troubleshooting-heading">
+        <h2 id="troubleshooting-heading" class="section-title">Quick Troubleshooting</h2>
+
+        <details class="faq-item">
+          <summary>Why doesn't PlainTable run on chrome:// pages or the Chrome Web Store?</summary>
+          <div class="faq-answer">
+            <p>
+              Chrome blocks all extensions from inspecting browser internal pages
+              (<code>chrome://</code>, New Tab, Settings), the Chrome Web Store, and built-in PDF
+              viewers for security reasons. PlainTable works on standard <code>http://</code> and
+              <code>https://</code> webpages.
+            </p>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>Why do accented or CJK characters look garbled when opening a CSV in Excel?</summary>
+          <div class="faq-answer">
+            <p>
+              Use <strong>Download CSV</strong> directly — PlainTable includes a UTF-8 BOM header
+              so Excel detects multilingual text automatically. You can also click
+              <strong>Copy for Excel</strong> and paste straight into a worksheet.
+            </p>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>How do I pick a different table or repeating list on the same page?</summary>
+          <div class="faq-answer">
+            <p>
+              Click <strong>Prev</strong> or <strong>Next</strong> inside the PlainTable popup to
+              step through every detected table and repeating list. The active selection is
+              highlighted directly on the page alongside its row and column count.
+            </p>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>Does PlainTable send any webpage content to a remote server?</summary>
+          <div class="faq-answer">
+            <p>
+              No. The PlainTable Chrome extension runs 100% locally in your browser using
+              <code>activeTab</code> and <code>scripting</code> only when you click the toolbar
+              icon, with zero tracking and zero network requests. See our
+              <a href="./privacy.html">Privacy Policy</a> for full details.
+            </p>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <span>PlainTable · 100% Local Chrome Extension</span>
+        <div class="footer-links">
+          <a href="./">← Back to Overview</a>
+          <span>·</span>
+          <a href="./vs/instant-data-scraper/">Compare</a>
+          <span>·</span>
+          <a href="./pro/">Pro (Coming Soon)</a>
+          <span>·</span>
+          <a href="./privacy.html">Privacy Policy</a>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module">
+      const timers = new WeakMap();
+      let lastMessage = "";
+
+      function report(button, ok) {
+        const status = button.nextElementSibling;
+        if (!status) return;
+        clearTimeout(timers.get(button));
+        button.removeAttribute("data-copied");
+        button.removeAttribute("data-failed");
+
+        let message = ok ? "Copied" : "Copy failed";
+        if (message === lastMessage) message += "\u00A0";
+        lastMessage = message;
+
+        status.textContent = "";
+        void button.offsetWidth;
+        button.setAttribute(ok ? "data-copied" : "data-failed", "");
+        requestAnimationFrame(() => {
+          status.textContent = message;
+        });
+
+        timers.set(
+          button,
+          setTimeout(() => {
+            button.removeAttribute("data-copied");
+            button.removeAttribute("data-failed");
+            status.textContent = "";
+          }, 2000)
+        );
+      }
+
+      async function copyTarget(button, target) {
+        const text = target.innerText.trim();
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          report(button, true);
+        } catch {
+          report(button, false);
+        }
+      }
+
+      if ("CommandEvent" in window) {
+        document.addEventListener(
+          "command",
+          (event) => {
+            if (event.command === "--copy" && event.source && event.target) {
+              copyTarget(event.source, event.target);
+            }
+          },
+          true
+        );
+      } else {
+        document.addEventListener("click", (event) => {
+          if (event.defaultPrevented) return;
+          const button = event.target.closest('button[command="--copy"]');
+          if (!button) return;
+          const target = document.getElementById(button.getAttribute("commandfor"));
+          if (target) copyTarget(button, target);
+        });
+      }
+    </script>
+    <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "900ebcf367db4d24933a5a222a23be63"}'></script><!-- End Cloudflare Web Analytics -->
+  </body>
+</html>

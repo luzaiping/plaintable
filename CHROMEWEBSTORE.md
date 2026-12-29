@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — PlainTable
 
-> Last Updated: 2026-12-28 (v0.1.0 Submitted — In Review)
+> Last Updated: 2026-12-29 (v0.1.0 Published on Chrome Web Store)
 
 This document contains ready-to-paste copy and exact dashboard selections for every field in the Chrome Web Store Developer Dashboard.
 
@@ -111,6 +111,7 @@ Check all 3 certifications:
 - **Homepage URL**: `https://luzaiping.github.io/plaintable/`
   - Template: `https://<username>.github.io/<repo>/`
 - **Support URL**: `https://github.com/luzaiping/plaintable/issues`
+  - **Next Release TODO**: When submitting the next version on CWS Developer Dashboard, review whether to switch Support URL to `https://luzaiping.github.io/plaintable/support.html` (dedicated support page with one-click email copy + GitHub Issues + quick troubleshooting).
 - **Privacy Policy URL** *(entered in **Privacy practices → Privacy policy**)*: `https://luzaiping.github.io/plaintable/privacy.html`
   - Template: `https://<username>.github.io/<repo>/privacy.html`
 - **Support / Contact Email**: `perrylu083@gmail.com`
@@ -136,5 +137,5 @@ All PNG screenshots and promo tile are verified **24-bit RGB (no alpha channel)*
 
 | Version | Date | Summary | Status |
 |---|---|---|---|
-| `0.1.0` | 2026-12-28 | Core table/list extraction verified; finalized 1280×800 store screenshots, 440×280 promo tile, GitHub Pages landing & privacy policy (`docs/`), and clean submission package (`dist/plaintable-v0.1.0.zip`). | In Review |
+| `0.1.0` | 2026-12-28 | Core table/list extraction verified; finalized 1280×800 store screenshots, 440×280 promo tile, GitHub Pages landing & privacy policy (`docs/`), and clean submission package (`dist/plaintable-v0.1.0.zip`). | Published |
 | `0.1.0` | 2026-12-26 | Day 1 MV3 minimal-permission scaffold initialized (`activeTab` + `scripting`). | Draft |
